@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sütunlardan birleşik yoğunluğa · İstatistik I</title>
+<style>
+  :root {
+    --zemin: #ffffff;
+    --panel: #f6f8fa;
+    --cizgi: #d0d7de;
+    --metin: #24292f;
+    --soluk: #57606a;
+    --mavi: #08519c;
+    --acik-mavi: #6baed6;
+    --turuncu: #ff7518;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--zemin);
+    color: var(--metin);
+    line-height: 1.45;
+  }
+  .ust {
+    padding: 14px 20px 10px;
+    border-bottom: 1px solid var(--cizgi);
+  }
+  .ust h1 { font-size: 1.25rem; color: var(--mavi); }
+  .ust p { font-size: 0.92rem; color: var(--soluk); margin-top: 2px; }
+  .ust a { color: var(--mavi); }
+  .kap {
+    display: flex;
+    flex-wrap: wrap;
+    min-height: calc(100vh - 70px);
+  }
+  .panel {
+    flex: 0 0 330px;
+    max-width: 100%;
+    background: var(--panel);
+    border-right: 1px solid var(--cizgi);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .grup {
+    background: #fff;
+    border: 1px solid var(--cizgi);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .etiket {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .rozet {
+    background: #eaf2fb;
+    color: var(--mavi);
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  select, input[type="range"] { width: 100%; cursor: pointer; }
+  select {
+    padding: 6px 8px;
+    border: 1px solid var(--cizgi);
+    border-radius: 6px;
+    font-size: 0.92rem;
+    background: #fff;
+    color: var(--metin);
+  }
+  input[type="range"] { accent-color: var(--mavi); }
+  .satir { display: flex; gap: 8px; }
+  button {
+    flex: 1;
+    background: var(--mavi);
+    color: #fff;
+    border: none;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.ikincil {
+    background: #fff;
+    color: var(--metin);
+    border: 1px solid var(--cizgi);
+  }
+  label.kutu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    cursor: pointer;
+  }
+  .kartlar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .kart {
+    background: #fff;
+    border: 1px solid var(--cizgi);
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .kart .d { font-size: 1.05rem; font-weight: 700; color: var(--mavi); font-variant-numeric: tabular-nums; }
+  .kart .a { font-size: 0.78rem; color: var(--soluk); }
+  .aciklama {
+    font-size: 0.88rem;
+    background: #fff;
+    border-left: 3px solid var(--turuncu);
+    padding: 8px 10px;
+    border-radius: 4px;
+  }
+  .aciklama p + p { margin-top: 6px; }
+  .sahne {
+    flex: 1 1 480px;
+    position: relative;
+    min-height: 460px;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  .ipucu {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    font-size: 0.82rem;
+    color: var(--soluk);
+    background: rgba(255, 255, 255, 0.85);
+    padding: 4px 8px;
+    border-radius: 6px;
+    pointer-events: none;
+  }
+  .lejant {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    font-size: 0.85rem;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--cizgi);
+    border-radius: 6px;
+    padding: 6px 10px;
+    pointer-events: none;
+  }
+  .lejant div { display: flex; align-items: center; gap: 8px; }
+  .lejant span.r { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  @media (max-width: 820px) {
+    .panel { flex: 1 1 100%; border-right: none; border-bottom: 1px solid var(--cizgi); }
+  }
+</style>
+</head>
+<body>
+
+<div class="ust">
+  <h1>Sütunlardan birleşik yoğunluğa</h1>
+  <p>Hücreler küçüldükçe sütunların tepesi birleşik yoğunluk yüzeyine yaklaşır. İstatistik I, 10. ders:
+    <a href="../sunumlar/h10-surekli-birlesik.html">Sürekli Rassal Değişkenlerin Birleşik Dağılımları</a></p>
+</div>
+
+<div class="kap">
+  <div class="panel">
+    <div class="grup">
+      <div class="etiket"><span>Birleşik yoğunluk</span></div>
+      <select id="dagilim">
+        <option value="normal" selected>İki değişkenli normal (standart)</option>
+        <option value="tekduze">Tekdüze: otobüs ve metro (0–10 × 0–6 dk)</option>
+        <option value="toplam">f(x, y) = (x + y)/3, 0 &lt; x &lt; 1, 0 &lt; y &lt; 2</option>
+      </select>
+      <div id="rhoKutu">
+        <div class="etiket"><span>Korelasyon ρ</span><span class="rozet" id="rhoDeger">0.60</span></div>
+        <input type="range" id="rho" min="-0.9" max="0.9" step="0.05" value="0.6">
+      </div>
+    </div>
+
+    <div class="grup">
+      <div class="etiket"><span>Hücre sayısı (her yönde)</span><span class="rozet" id="nDeger">6 × 6</span></div>
+      <input type="range" id="n" min="2" max="30" step="1" value="6">
+      <div class="satir">
+        <button id="oynat">▶ Hücreleri küçült</button>
+        <button id="aci" class="ikincil">Açıyı sıfırla</button>
+      </div>
+    </div>
+
+    <div class="grup">
+      <div class="etiket"><span>Sütun yükseklikleri</span></div>
+      <select id="kaynak">
+        <option value="model" selected>Modelden (olasılık)</option>
+        <option value="300">Örneklemden, n = 300 (oran)</option>
+        <option value="3000">Örneklemden, n = 3 000 (oran)</option>
+        <option value="25000">Örneklemden, n = 25 000 (oran)</option>
+      </select>
+      <button id="yeni" class="ikincil" style="display:none">Yeni örneklem çek</button>
+    </div>
+
+    <div class="grup">
+      <label class="kutu"><input type="checkbox" id="sutunGoster" checked> Sütunları göster</label>
+      <label class="kutu"><input type="checkbox" id="yuzeyGoster" checked> Yoğunluk yüzeyini göster</label>
+    </div>
+
+    <div class="kartlar">
+      <div class="kart"><div class="d" id="hucre">1 × 1</div><div class="a">hücre: Δx × Δy</div></div>
+      <div class="kart"><div class="d" id="hacim">1.000</div><div class="a">sütun hacimlerinin toplamı</div></div>
+    </div>
+
+    <div class="aciklama" id="aciklama"></div>
+  </div>
+
+  <div class="sahne">
+    <canvas id="tuval"></canvas>
+    <div class="lejant">
+      <div><span class="r" style="background: rgba(107,174,214,0.85); border: 1px solid #08519c"></span> sütunlar: hacim = olasılık</div>
+      <div><span class="r" style="background: rgba(255,117,24,0.35); border: 1px solid #ff7518"></span> birleşik yoğunluk f(x, y)</div>
+    </div>
+    <div class="ipucu">Sürükleyerek döndürün · tekerlekle yakınlaştırın</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var tuval = $("tuval"), ctx = tuval.getContext("2d");
+
+  // ---- dağılımlar ----------------------------------------------------------
+  function rhoAl() { return parseFloat($("rho").value); }
+  function randn() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  var DAG = {
+    normal: {
+      x: [-3, 3], y: [-3, 3], zust: 0.3,
+      f: function (x, y) {
+        var r = rhoAl(), q = 1 - r * r;
+        return Math.exp(-(x * x - 2 * r * x * y + y * y) / (2 * q)) / (2 * Math.PI * Math.sqrt(q));
+      },
+      cek: function () {
+        var r = rhoAl(), z1 = randn(), z2 = randn();
+        return [z1, r * z1 + Math.sqrt(1 - r * r) * z2];
+      },
+      metin: "<p><b>İki değişkenli normal</b>, standartlaştırılmış X ve Y. ρ değişince tepe sağa yukarı (ρ &gt; 0) ya da sağa aşağı (ρ &lt; 0) uzanır.</p>" +
+             "<p>Normal dağılım bütün düzleme yayılır. Burada yalnız −3 ile 3 arası çizildiği için sütun hacimlerinin toplamı 1'den biraz küçük: çizimin dışında kalan küçük bir olasılık var.</p>"
+    },
+    tekduze: {
+      x: [0, 10], y: [0, 6], zust: 0.04,
+      f: function (x, y) { return (x >= 0 && x <= 10 && y >= 0 && y <= 6) ? 1 / 60 : 0; },
+      cek: function () { return [10 * Math.random(), 6 * Math.random()]; },
+      metin: "<p><b>Otobüs ve metro:</b> otobüs beklemesi X (0–10 dk), metro beklemesi Y (0–6 dk), f(x, y) = 1/60.</p>" +
+             "<p>Yoğunluk sabit olduğu için modelden bütün sütunlar aynı yükseklikte, hücre ne kadar küçülürse küçülsün. Örneklemden çizince sütunlar sıçrar: oranlar olasılığın çevresinde dalgalanır, n büyüdükçe dalgalanma azalır.</p>"
+    },
+    toplam: {
+      x: [0, 1], y: [0, 2], zust: 1.25,
+      f: function (x, y) { return (x >= 0 && x <= 1 && y >= 0 && y <= 2) ? (x + y) / 3 : 0; },
+      cek: function () {
+        // reddetme yöntemi: f en fazla 1
+        for (;;) {
+          var x = Math.random(), y = 2 * Math.random();
+          if (Math.random() < (x + y) / 3) return [x, y];
+        }
+      },
+      metin: "<p><b>f(x, y) = (x + y)/3</b>, derste bağımlı örneğimiz. Yüzey eğik bir düzlem: yükseklik (0, 0) köşesinde 0, (1, 2) köşesinde 1.</p>" +
+             "<p>Sütunların tepesi düz, yüzey eğik. Hücreler küçüldükçe basamaklar incelir ve yüzeye yapışır.</p>"
+    }
+  };
+  function dag() { return DAG[$("dagilim").value]; }
+
+  // ---- durum ---------------------------------------------------------------
+  var yaw = -0.7, pitch = 0.42, zoom = 1, surukle = false, sx = 0, sy = 0, zamanlayici = null;
+  var orneklem = [];
+
+  function orneklemCek() {
+    var k = $("kaynak").value;
+    orneklem = [];
+    if (k === "model") return;
+    var n = parseInt(k, 10), d = dag();
+    for (var i = 0; i < n; i++) orneklem.push(d.cek());
+  }
+
+  function bicim(v) { return (Math.round(v * 1000) / 1000).toString(); }
+
+  function arayuz() {
+    var d = $("dagilim").value, N = parseInt($("n").value, 10), D = dag();
+    $("rhoKutu").style.display = d === "normal" ? "block" : "none";
+    $("rhoDeger").textContent = rhoAl().toFixed(2);
+    $("nDeger").textContent = N + " × " + N;
+    var dx = (D.x[1] - D.x[0]) / N, dy = (D.y[1] - D.y[0]) / N;
+    $("hucre").textContent = bicim(dx) + " × " + bicim(dy);
+    $("yeni").style.display = $("kaynak").value === "model" ? "none" : "block";
+    $("aciklama").innerHTML = D.metin +
+      "<p>Sütun <b>hacmi</b> hücreye düşme olasılığı (örneklemde oranı). Sütun <b>yüksekliği</b> = hacim / (Δx · Δy).</p>";
+  }
+
+  // ---- izdüşüm -------------------------------------------------------------
+  function izdus(nx, ny, nz, cx, cy, s) {
+    var cY = Math.cos(yaw), sY = Math.sin(yaw);
+    var rx = nx * cY - ny * sY, ry = nx * sY + ny * cY;
+    var cP = Math.cos(pitch), sP = Math.sin(pitch);
+    return { x: cx + rx * s, y: cy + (ry * sP - nz * cP) * s, d: ry * cP + nz * sP };
+  }
+
+  function cokgen(pts, dolgu, kenar, kalinlik) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (dolgu) { ctx.fillStyle = dolgu; ctx.fill(); }
+    if (kenar) { ctx.strokeStyle = kenar; ctx.lineWidth = kalinlik || 1; ctx.stroke(); }
+  }
+
+  function ciz() {
+    var oran = window.devicePixelRatio || 1;
+    var w = tuval.clientWidth, h = tuval.clientHeight;
+    tuval.width = w * oran; tuval.height = h * oran;
+    ctx.setTransform(oran, 0, 0, oran, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var D = dag(), N = parseInt($("n").value, 10);
+    var x0 = D.x[0], x1 = D.x[1], y0 = D.y[0], y1 = D.y[1];
+    var Lx = x1 - x0, Ly = y1 - y0, L = Math.max(Lx, Ly);
+    var ax = Lx / L, ay = Ly / L;                 // taban yarı genişlikleri (en-boy oranı korunur)
+    var dx = Lx / N, dy = Ly / N;
+    var nX = function (x) { return ((x - x0) / Lx * 2 - 1) * ax; };
+    var nY = function (y) { return ((y - y0) / Ly * 2 - 1) * ay; };
+    var nZ = function (z) { return z / D.zust * 1.3; };
+    var cx = w * 0.5, cy = h * 0.58, s = Math.min(w, h) * 0.32 * zoom;
+    var P = function (a, b, c) { return izdus(a, b, c, cx, cy, s); };
+
+    // taban ızgarası
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(87, 96, 106, 0.25)";
+    for (var i = 0; i <= N; i++) {
+      var u = -ax + 2 * ax * i / N, v = -ay + 2 * ay * i / N;
+      var a = P(u, -ay, 0), b = P(u, ay, 0);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      a = P(-ax, v, 0); b = P(ax, v, 0);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    // eksenler ve sınır değerleri
+    ctx.strokeStyle = "#57606a"; ctx.lineWidth = 1.4; ctx.fillStyle = "#24292f";
+    ctx.font = "13px sans-serif";
+    var o = P(-ax, -ay, 0), ex = P(ax * 1.12, -ay, 0), ey = P(-ax, ay * 1.12, 0), ez = P(-ax, -ay, 1.25);
+    [[ex, "x"], [ey, "y"], [ez, "f(x, y)"]].forEach(function (t) {
+      ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(t[0].x, t[0].y); ctx.stroke();
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText(t[1], t[0].x + 6, t[0].y + 4);
+    });
+    ctx.font = "12px sans-serif"; ctx.fillStyle = "#57606a";
+    var t1 = P(-ax, -ay, 0), t2 = P(ax, -ay, 0), t3 = P(-ax, ay, 0);
+    ctx.fillText(String(x0), t1.x - 14, t1.y + 16);
+    ctx.fillText(String(x1), t2.x - 4, t2.y + 16);
+    ctx.fillText(String(y1), t3.x + 6, t3.y + 14);
+
+    // hücre yükseklikleri
+    var yuk = [], toplamHacim = 0, k;
+    for (i = 0; i < N; i++) { yuk.push(new Array(N).fill(0)); }
+    if ($("kaynak").value === "model") {
+      var A = 5;  // hücre içinde A × A orta nokta: hücre olasılığı / (dx dy)
+      for (i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+        var top = 0;
+        for (var p = 0; p < A; p++) for (var q = 0; q < A; q++)
+          top += D.f(x0 + (i + (p + 0.5) / A) * dx, y0 + (j + (q + 0.5) / A) * dy);
+        yuk[i][j] = top / (A * A);
+        toplamHacim += yuk[i][j] * dx * dy;
+      }
+    } else {
+      var n = orneklem.length;
+      for (k = 0; k < n; k++) {
+        var ii = Math.floor((orneklem[k][0] - x0) / dx), jj = Math.floor((orneklem[k][1] - y0) / dy);
+        if (ii >= 0 && ii < N && jj >= 0 && jj < N) yuk[ii][jj] += 1;
+      }
+      for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
+        yuk[i][j] = yuk[i][j] / (n * dx * dy);
+        toplamHacim += yuk[i][j] * dx * dy;
+      }
+    }
+    $("hacim").textContent = toplamHacim.toFixed(3);
+
+    // sütunlar: arkadan öne
+    if ($("sutunGoster").checked) {
+      var sut = [];
+      for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
+        if (yuk[i][j] <= 0) continue;
+        var u0 = nX(x0 + i * dx), u1 = nX(x0 + (i + 1) * dx), v0 = nY(y0 + j * dy), v1 = nY(y0 + (j + 1) * dy);
+        sut.push({ u0: u0, u1: u1, v0: v0, v1: v1, z: nZ(yuk[i][j]), d: P((u0 + u1) / 2, (v0 + v1) / 2, 0).d });
+      }
+      sut.sort(function (a, b) { return a.d - b.d; });   // d büyük = izleyiciye yakın; uzaktan yakına
+      var ince = N > 16 ? 0.4 : 0.8;
+      sut.forEach(function (c) {
+        var a0 = P(c.u0, c.v0, 0), b0 = P(c.u1, c.v0, 0), c0 = P(c.u1, c.v1, 0), d0 = P(c.u0, c.v1, 0);
+        var a1 = P(c.u0, c.v0, c.z), b1 = P(c.u1, c.v0, c.z), c1 = P(c.u1, c.v1, c.z), d1 = P(c.u0, c.v1, c.z);
+        var yuzler = [
+          { p: [a0, b0, b1, a1], r: "rgba(49, 130, 189, 0.85)", d: P((c.u0 + c.u1) / 2, c.v0, 0).d },
+          { p: [b0, c0, c1, b1], r: "rgba(8, 81, 156, 0.85)",   d: P(c.u1, (c.v0 + c.v1) / 2, 0).d },
+          { p: [c0, d0, d1, c1], r: "rgba(49, 130, 189, 0.85)", d: P((c.u0 + c.u1) / 2, c.v1, 0).d },
+          { p: [d0, a0, a1, d1], r: "rgba(8, 81, 156, 0.85)",   d: P(c.u0, (c.v0 + c.v1) / 2, 0).d }
+        ];
+        yuzler.sort(function (a, b) { return a.d - b.d; });
+        cokgen(yuzler[2].p, yuzler[2].r, "rgba(255,255,255,0.5)", ince);
+        cokgen(yuzler[3].p, yuzler[3].r, "rgba(255,255,255,0.5)", ince);
+        cokgen([a1, b1, c1, d1], "rgba(158, 202, 225, 0.95)", "rgba(8, 81, 156, 0.6)", ince);
+      });
+    }
+
+    // yoğunluk yüzeyi
+    if ($("yuzeyGoster").checked) {
+      var M = 30, dortgen = [];
+      for (i = 0; i < M; i++) for (j = 0; j < M; j++) {
+        var xa = x0 + Lx * i / M, xb = x0 + Lx * (i + 1) / M, ya = y0 + Ly * j / M, yb = y0 + Ly * (j + 1) / M;
+        var za = D.f(xa, ya), zb = D.f(xb, ya), zc = D.f(xb, yb), zd = D.f(xa, yb);
+        var pa = P(nX(xa), nY(ya), nZ(za)), pb = P(nX(xb), nY(ya), nZ(zb)),
+            pc = P(nX(xb), nY(yb), nZ(zc)), pd = P(nX(xa), nY(yb), nZ(zd));
+        dortgen.push({ p: [pa, pb, pc, pd], d: (pa.d + pb.d + pc.d + pd.d) / 4 });
+      }
+      dortgen.sort(function (a, b) { return a.d - b.d; });
+      var dolgu = $("sutunGoster").checked ? "rgba(255, 117, 24, 0.12)" : "rgba(255, 117, 24, 0.35)";
+      dortgen.forEach(function (r) { cokgen(r.p, dolgu, "rgba(230, 85, 13, 0.7)", 0.7); });
+    }
+  }
+
+  // ---- olaylar -------------------------------------------------------------
+  function hepsi() { arayuz(); ciz(); }
+  $("dagilim").addEventListener("change", function () { orneklemCek(); hepsi(); });
+  $("rho").addEventListener("input", function () { orneklemCek(); hepsi(); });
+  $("n").addEventListener("input", hepsi);
+  $("kaynak").addEventListener("change", function () { orneklemCek(); hepsi(); });
+  $("yeni").addEventListener("click", function () { orneklemCek(); ciz(); });
+  $("sutunGoster").addEventListener("change", ciz);
+  $("yuzeyGoster").addEventListener("change", ciz);
+  $("aci").addEventListener("click", function () { yaw = -0.7; pitch = 0.42; zoom = 1; ciz(); });
+
+  $("oynat").addEventListener("click", function () {
+    var dugme = $("oynat");
+    if (zamanlayici) { clearInterval(zamanlayici); zamanlayici = null; dugme.textContent = "▶ Hücreleri küçült"; return; }
+    if (parseInt($("n").value, 10) >= 30) $("n").value = 2;
+    dugme.textContent = "⏸ Durdur";
+    zamanlayici = setInterval(function () {
+      var m = parseInt($("n").value, 10);
+      if (m < 30) { $("n").value = m + 1; hepsi(); }
+      else { clearInterval(zamanlayici); zamanlayici = null; dugme.textContent = "▶ Hücreleri küçült"; }
+    }, 300);
+  });
+
+  tuval.addEventListener("pointerdown", function (e) {
+    surukle = true; sx = e.clientX; sy = e.clientY; tuval.setPointerCapture(e.pointerId);
+  });
+  tuval.addEventListener("pointerup", function () { surukle = false; });
+  tuval.addEventListener("pointercancel", function () { surukle = false; });
+  tuval.addEventListener("pointermove", function (e) {
+    if (!surukle) return;
+    yaw += (e.clientX - sx) * 0.008;
+    pitch = Math.max(0.15, Math.min(1.45, pitch + (e.clientY - sy) * 0.008));
+    sx = e.clientX; sy = e.clientY;
+    ciz();
+  });
+  tuval.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    zoom = Math.max(0.5, Math.min(2.2, zoom - e.deltaY * 0.0008));
+    ciz();
+  }, { passive: false });
+  window.addEventListener("resize", ciz);
+
+  orneklemCek();
+  hepsi();
+})();
+</script>
+</body>
+</html>
